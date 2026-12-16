@@ -646,7 +646,7 @@ $('mgrid').addEventListener('click',e=>{audioCtx();
  b.classList.add('up');b.setAttribute('aria-label',deck[i].t==='babbo'?'Babbo Natale '+deck[i].n:deck[i].n+' pallini');open.push(i);
  if(open.length<2)return;
  moves++;const [a,c]=open;const btn=x=>$('mgrid').querySelector(`[data-i="${x}"]`);
- if(deck[a].n===deck[c].n){setTimeout(()=>{btn(a).classList.add('ok');btn(c).classList.add('ok');found++;open=[];stat();hohoho();if(found===6){$('v-memory').classList.add('done');requestAnimationFrame(fitMem);$('mwin').hidden=false;$('msend').hidden=false;$('msend').classList.remove('sent');$('msend').textContent='📨 CONSEGNA ALLA MAESTRA';setHref($('msend'),'memory')}},450)}
+ if(deck[a].n===deck[c].n){setTimeout(()=>{btn(a).classList.add('ok');btn(c).classList.add('ok');found++;open=[];stat();hohoho();if(found===6){$('v-memory').classList.add('done');requestAnimationFrame(fitMem);$('mwin').hidden=false;$('msend').hidden=false;prepara($('msend'),'memory')}},450)}
  else{lock=true;setTimeout(()=>{for(const x of open){btn(x).classList.remove('up');btn(x).setAttribute('aria-label','Carta coperta')}open=[];lock=false;stat()},1300)}
  stat();
 });
@@ -666,35 +666,24 @@ const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfxWU9-4dOKlI_snxm5XHEraI9T
 const F_ALUNNO='entry.883780423',F_GIOCO='entry.1887475895',F_PUNTI='entry.1373754969',F_ERRORI='entry.1896506926';
 const GNAME={fila:'Chi manca?',sacco:'Il sacco dei pallini',drago:'Il drago',mani:'Le mani',treno:'Il trenino',conti:'Più e meno',memory:'Memory'};
 const nomeAl=n=>n==='Prova'?'Prova insegnante':'Alunno '+n;
-function sendForm(g){
+// La consegna apre la pagina del Modulo Google ("La tua risposta è stata registrata"): stesso metodo che funziona in "Quante palline?"
+function formLink(g){
  let gioco='Babbi Natale · '+GNAME[g],punti,errori;
  if(g==='memory'){gioco+=' · fino a '+mmax;punti=`${found}/6 coppie trovate · tentativi ${moves}`;errori=String(Math.max(0,moves-found))}
  else{if(g!=='conti')gioco+=' · fino a '+LV[g];else gioco+=' · livello '+LV.conti;if(g==='drago')gioco+=G.drago.mode?' · con i segni':' · tocca il più grande';
   const r=G[g].res||[];punti=`${r.filter(Boolean).length} su ${r.length} giusti`;errori=String(ERR[g]||0)}
- if(!STUDENT||STUDENT==='Prova')return ''; // prova della maestra: nessuna consegna
- return FORM+'?'+new URLSearchParams([[F_ALUNNO,nomeAl(STUDENT)],[F_GIOCO,gioco],[F_PUNTI,punti],[F_ERRORI,errori],['fvv','1'],['pageHistory','0'],['submit','Submit']]).toString()}
-// su GitHub Pages l'invio avviene in silenzio; dentro Claude (dove è bloccato) si apre la pagina del Modulo
-const SILENT=/github\.io$/i.test(location.hostname);
-function invioNascosto(url,params){
- params.set('fvv','1');params.set('pageHistory','0');params.delete('submit');
- let fr=document.getElementById('gf-frame');if(!fr){fr=document.createElement('iframe');fr.name='gf-frame';fr.id='gf-frame';fr.style.display='none';document.body.appendChild(fr)}
- const f=document.createElement('form');f.method='POST';f.action=url;f.target='gf-frame';f.style.display='none';
- for(const [k,v] of params){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i)}
- document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),3000)}
-function setHref(btn,g){const u=g?sendForm(g):'';btn.href=u||'#'}
+ const q=[[F_ALUNNO,nomeAl(STUDENT)],[F_GIOCO,gioco],[F_PUNTI,punti],[F_ERRORI,errori]].map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+ return FORM+'?'+q+'&submit=Submit'}
+function prepara(btn,g){btn.classList.remove('sent');btn.textContent='📨 CONSEGNA ALLA MAESTRA';btn.href=(STUDENT&&STUDENT!=='Prova'&&g)?formLink(g):'#'}
 function consegna(e,btn,g){
- if(!STUDENT){e.preventDefault();$('pick').classList.add('on');return false}
- if(btn.classList.contains('sent')){e.preventDefault();return false}
- if(STUDENT==='Prova'){e.preventDefault();btn.classList.add('sent');btn.textContent='PROVA: NIENTE CONSEGNA';return false}
- setHref(btn,g);const u=btn.getAttribute('href');if(u==='#'){e.preventDefault();return false}
- if(SILENT){e.preventDefault();const q=u.indexOf('?');invioNascosto(u.slice(0,q),new URLSearchParams(u.slice(q+1)));
-  btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!';return true}
- setTimeout(()=>{btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!'},50);return true}
-$('fine-send').addEventListener('pointerdown',()=>{if(FINE)setHref($('fine-send'),FINE)});
-$('msend').addEventListener('pointerdown',()=>setHref($('msend'),'memory'));
-$('fine-send').addEventListener('click',e=>{if(FINE&&consegna(e,$('fine-send'),FINE))ERR[FINE]=0});
+ if(btn.classList.contains('sent')){e.preventDefault();return}
+ if(!STUDENT){e.preventDefault();$('pick').classList.add('on');return}
+ if(STUDENT==='Prova'){e.preventDefault();btn.classList.add('sent');btn.textContent='PROVA: NIENTE CONSEGNA';return}
+ btn.href=formLink(g);   // il link si apre in una nuova scheda
+ setTimeout(()=>{btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!';ERR[g]=0},100)}
+$('fine-send').addEventListener('click',e=>{if(FINE)consegna(e,$('fine-send'),FINE);else e.preventDefault()});
 $('msend').addEventListener('click',e=>consegna(e,$('msend'),'memory'));
-const _showEnd=showEnd;showEnd=function(g){$('fine-send').classList.remove('sent');$('fine-send').textContent='📨 CONSEGNA ALLA MAESTRA';_showEnd(g);setHref($('fine-send'),g)};
+const _showEnd=showEnd;showEnd=function(g){_showEnd(g);prepara($('fine-send'),g)};
 function pickKid(n){STUDENT=n;try{sessionStorage.setItem('bnAlunno',String(n))}catch(e){}
  $('kidb').textContent=`🙂 ${n==='Prova'?'PROVA':n}`;$('kidb').hidden=false;$('pick').classList.remove('on');
  for(const g in G){ERR[g]=0;if(G[g].res){resetMatch(g);if(G[g].started&&!$('v-'+g).hidden)G[g].next()}}
