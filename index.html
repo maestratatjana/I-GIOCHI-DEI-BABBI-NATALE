@@ -673,12 +673,16 @@ function sendForm(g){
   const r=G[g].res||[];punti=`${r.filter(Boolean).length} su ${r.length} giusti`;errori=String(ERR[g]||0)}
  if(!STUDENT||STUDENT==='Prova')return ''; // prova della maestra: nessuna consegna
  return FORM+'?'+new URLSearchParams([[F_ALUNNO,nomeAl(STUDENT)],[F_GIOCO,gioco],[F_PUNTI,punti],[F_ERRORI,errori],['submit','Submit']]).toString()}
+// su GitHub Pages l'invio avviene in silenzio; dentro Claude (dove è bloccato) si apre la pagina del Modulo
+const SILENT=/github\.io$/i.test(location.hostname);
 function setHref(btn,g){const u=g?sendForm(g):'';btn.href=u||'#'}
 function consegna(e,btn,g){
  if(!STUDENT){e.preventDefault();$('pick').classList.add('on');return false}
  if(btn.classList.contains('sent')){e.preventDefault();return false}
  if(STUDENT==='Prova'){e.preventDefault();btn.classList.add('sent');btn.textContent='PROVA: NIENTE CONSEGNA';return false}
- setHref(btn,g);if(btn.getAttribute('href')==='#'){e.preventDefault();return false}
+ setHref(btn,g);const u=btn.getAttribute('href');if(u==='#'){e.preventDefault();return false}
+ if(SILENT){e.preventDefault();const q=u.indexOf('?');try{fetch(u.slice(0,q),{method:'POST',mode:'no-cors',body:new URLSearchParams(u.slice(q+1))})}catch(err){}
+  btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!';return true}
  setTimeout(()=>{btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!'},50);return true}
 $('fine-send').addEventListener('pointerdown',()=>{if(FINE)setHref($('fine-send'),FINE)});
 $('msend').addEventListener('pointerdown',()=>setHref($('msend'),'memory'));
