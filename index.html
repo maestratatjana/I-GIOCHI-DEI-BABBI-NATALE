@@ -662,8 +662,8 @@ function fitMem(){const v=$('v-memory'),g=$('mgrid');if(!v||v.hidden||!g)return;
 window.addEventListener('resize',fitMem);new MutationObserver(fitMem).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:false});setTimeout(fitMem,300);
 // ---- chi gioca e consegna alla maestra (tutto dentro il gioco)
 let STUDENT=null;const ERR={};
-const FORM='https://docs.google.com/forms/d/e/1FAIpQLSdWxWHhMw7K0f0ukDXlRi2uFTVaaVWZgSLzgg9N4rE4KHZLnQ/formResponse';
-const F_ALUNNO='entry.1106215353',F_GIOCO='entry.696233709',F_PUNTI='entry.478848726',F_ERRORI='entry.1380888277';
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfxWU9-4dOKlI_snxm5XHEraI9T9poq7k-7AZyZ2_eDB6iKGg/formResponse';
+const F_ALUNNO='entry.883780423',F_GIOCO='entry.1887475895',F_PUNTI='entry.1373754969',F_ERRORI='entry.1896506926';
 const GNAME={fila:'Chi manca?',sacco:'Il sacco dei pallini',drago:'Il drago',mani:'Le mani',treno:'Il trenino',conti:'Più e meno',memory:'Memory'};
 const nomeAl=n=>n==='Prova'?'Prova insegnante':'Alunno '+n;
 function sendForm(g){
