@@ -557,10 +557,10 @@ G.treno={score:0,say:()=>'Metti i Babbi Natale sul trenino in ordine, dal più p
  const k=4;this.nums=shuf(range(1,LV.treno)).slice(0,k);this.w=Array(k).fill(null);$('treno-t').classList.remove('go');this.draw()},
  draw(){$('treno-t').innerHTML=LOCO+this.w.map((n,i)=>`<button class="wagon" data-w="${i}" aria-label="Vagone ${i+1}"><div class="slot">${n?cimg(n):''}</div></button>`).join('');
  $('treno-p').innerHTML=this.nums.map(n=>`<button class="gcard${this.w.includes(n)?' used':''}" data-n="${n}">${cimg(n)}</button>`).join('')}};
-$('treno-p').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||G.treno.busy)return;const T=G.treno,n=+b.dataset.n;if(T.w.includes(n))return;
+$('treno-p').addEventListener('click',e=>{audioCtx();const b=e.target.closest('[data-n]');if(!b||G.treno.busy)return;const T=G.treno,n=+b.dataset.n;if(T.w.includes(n))return;
  const i=T.w.indexOf(null);if(i<0)return;T.w[i]=n;T.draw();
  if(!T.w.includes(null)){const ok=T.w.every((x,j)=>j===0||T.w[j-1]<x);
-  if(ok){const t=$('treno-t');setTimeout(()=>t.classList.add('go'),300);win('treno',()=>setTimeout(()=>G.treno.next(),900))}
+  if(ok){const t=$('treno-t');ciufCiuf();setTimeout(()=>t.classList.add('go'),300);win('treno',()=>setTimeout(()=>G.treno.next(),900))}
   else{lose('treno',$('treno-t'),()=>{T.w=T.nums.slice().sort((x,y)=>x-y);T.draw();$('treno-t').querySelectorAll('.slot').forEach(s=>s.classList.add('good'))})}}});
 $('treno-t').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||G.treno.busy)return;const T=G.treno,i=+b.dataset.w;if(T.w[i]){T.w[i]=null;T.draw()}});
 
@@ -607,6 +607,20 @@ function campanelli(){const c=audioCtx();if(!c)return;
  const t0=c.currentTime+0.02;
  const seq=[[0,1318.5],[0.11,1568],[0.22,2093],[0.33,2637],[0.5,2093],[0.5,2637],[0.5,3136]];
  for(const [dt,f] of seq)bellTone(c,out,t0+dt,f,dt===0.5?0.7:1)}
+function ciufCiuf(c0){const c=c0||audioCtx();if(!c)return;
+ const out=c.createGain();out.gain.value=1.0;const comp=c.createDynamicsCompressor();out.connect(comp).connect(c.destination);
+ const t0=(c0?0:c.currentTime)+0.03,sr=c.sampleRate;
+ const len=Math.floor(sr*0.2),buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ // fischio: due note insieme, come una locomotiva
+ for(const f of [740,932]){const o=c.createOscillator(),v=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
+  o.type='triangle';o.frequency.value=f;lfo.frequency.value=6;lg.gain.value=f*0.012;lfo.connect(lg).connect(o.frequency);
+  v.gain.setValueAtTime(0,t0);v.gain.linearRampToValueAtTime(0.16,t0+0.06);v.gain.setValueAtTime(0.16,t0+0.42);v.gain.exponentialRampToValueAtTime(0.001,t0+0.62);
+  o.connect(v).connect(out);o.start(t0);lfo.start(t0);o.stop(t0+0.65);lfo.stop(t0+0.65)}
+ // ciuf ciuf: sbuffi di vapore che accelerano
+ let t=t0+0.55,gap=0.28;
+ for(let k=0;k<8;k++){const n=c.createBufferSource();n.buffer=buf;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=k%2?900:650;bp.Q.value=0.9;
+  const v=c.createGain();const a=k%2?0.55:0.9;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(a,t+0.01);v.gain.exponentialRampToValueAtTime(0.001,t+0.17);
+  n.connect(bp).connect(v).connect(out);n.start(t);n.stop(t+0.2);t+=gap;gap=Math.max(0.15,gap*0.9)}}
 function jingle(){const c=audioCtx();if(!c)return;
  const out=c.createGain();out.gain.value=0.2;const comp=c.createDynamicsCompressor();out.connect(comp).connect(c.destination);
  const t0=c.currentTime+0.02;bellTone(c,out,t0,1568,1);bellTone(c,out,t0+0.18,1318.5,0.9)}
