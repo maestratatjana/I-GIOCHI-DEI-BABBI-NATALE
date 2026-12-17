@@ -674,13 +674,21 @@ function formLink(g){
   const r=G[g].res||[];punti=`${r.filter(Boolean).length} su ${r.length} giusti`;errori=String(ERR[g]||0)}
  const q=[[F_ALUNNO,nomeAl(STUDENT)],[F_GIOCO,gioco],[F_PUNTI,punti],[F_ERRORI,errori]].map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
  return FORM+'?'+q+'&submit=Submit'}
-function prepara(btn,g){btn.classList.remove('sent');btn.textContent='📨 CONSEGNA ALLA MAESTRA';btn.href=(STUDENT&&STUDENT!=='Prova'&&g)?formLink(g):'#'}
-function consegna(e,btn,g){
- if(btn.classList.contains('sent')){e.preventDefault();return}
- if(!STUDENT){e.preventDefault();$('pick').classList.add('on');return}
- if(STUDENT==='Prova'){e.preventDefault();btn.classList.add('sent');btn.textContent='PROVA: NIENTE CONSEGNA';return}
- btn.href=formLink(g);   // il link si apre in una nuova scheda
- setTimeout(()=>{btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!';ERR[g]=0},100)}
+function prepara(btn,g){btn.classList.remove('sent');delete btn.dataset.mode;delete btn.dataset.busy;btn.textContent='📨 CONSEGNA ALLA MAESTRA';btn.href='#'}
+/* Stesso metodo di "Quante palline?": il risultato parte in silenzio, senza aprire pagine.
+   Solo se il browser blocca l'invio (per esempio dentro claude.ai) il pulsante diventa un link che apre il Modulo. */
+async function sendSilent(g){const u=formLink(g),q=u.slice(u.indexOf('?')+1).replace(/&submit=Submit$/,'');
+ await fetch(FORM,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:q})}
+async function consegna(e,btn,g){
+ if(btn.dataset.mode==='link'){btn.href=formLink(g);setTimeout(()=>{btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!';delete btn.dataset.mode;ERR[g]=0},100);return}
+ e.preventDefault();
+ if(btn.classList.contains('sent')||btn.dataset.busy)return;
+ if(!STUDENT){$('pick').classList.add('on');return}
+ if(STUDENT==='Prova'){btn.classList.add('sent');btn.textContent='PROVA: NIENTE CONSEGNA';return}
+ btn.dataset.busy='1';btn.textContent='📨 …';
+ try{await sendSilent(g);btn.classList.add('sent');btn.textContent='✅ CONSEGNATO!';ERR[g]=0}
+ catch(err){btn.dataset.mode='link';btn.href=formLink(g);btn.textContent='📨 CONSEGNA ALLA MAESTRA'}
+ delete btn.dataset.busy}
 $('fine-send').addEventListener('click',e=>{if(FINE)consegna(e,$('fine-send'),FINE);else e.preventDefault()});
 $('msend').addEventListener('click',e=>consegna(e,$('msend'),'memory'));
 const _showEnd=showEnd;showEnd=function(g){_showEnd(g);prepara($('fine-send'),g)};
